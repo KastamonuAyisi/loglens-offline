@@ -1,11 +1,14 @@
+import errno
 import io
 import json
 import os
 import pathlib
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 import loglens
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -202,6 +205,21 @@ class TestCLI(unittest.TestCase):
         r = self.cli("-", "--format", "json", "--max-line-bytes", "16", input_data=b'X'*500+b'\nERROR fail\n')
         self.assertEqual(r.returncode, 0)
         self.assertEqual(json.loads(r.stdout)["line_kinds"]["oversized"], 1)
+
+    def test_closed_pipe_classification_does_not_swallow_other_errors(self):
+        stream = Mock()
+        stream.fileno.return_value = 9
+        with patch.object(loglens.os, "name", "nt"), patch.object(loglens.os, "fstat") as fstat:
+            fstat.return_value.st_mode = stat.S_IFIFO
+            self.assertTrue(loglens.is_closed_output_pipe(OSError(errno.EINVAL, ""), stream))
+            self.assertFalse(loglens.is_closed_output_pipe(OSError(errno.ENOSPC, ""), stream))
+            fstat.return_value.st_mode = stat.S_IFREG
+            self.assertFalse(loglens.is_closed_output_pipe(OSError(errno.EINVAL, ""), stream))
+            fstat.side_effect = OSError(errno.EBADF, "")
+            self.assertFalse(loglens.is_closed_output_pipe(OSError(errno.EINVAL, ""), stream))
+        with patch.object(loglens.os, "name", "posix"):
+            self.assertFalse(loglens.is_closed_output_pipe(OSError(errno.EINVAL, ""), stream))
+        self.assertTrue(loglens.is_closed_output_pipe(BrokenPipeError(errno.EPIPE, ""), stream))
 
     def test_cli_broken_pipe_returns_1_without_traceback(self):
         for report_format in ("text", "json"):

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Keep the zero-cost public-repository policy if visibility changes.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Python 3.9 is EOL; compatibility tests use synthetic fixtures only.
+          - os: ubuntu-24.04
+            python: '3.9.25'
+          - os: ubuntu-24.04
+            python: '3.12'
+          - os: windows-2022
+            python: '3.9.13'
+          - os: windows-2022
+            python: '3.12'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # verified v6 commit
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit and CLI tests
+        run: python -B -m unittest -v
+      - name: Synthetic demo goldens
+        run: >-
+          python -B -c "from pathlib import Path; import subprocess, sys; args = [sys.executable, '-B', 'loglens.py']; fixture = Path('examples/demo.log'); expected = Path('examples/expected.json').read_text(encoding='utf-8'); assert subprocess.check_output(args + [str(fixture)], text=True) == Path('examples/expected.txt').read_text(encoding='utf-8'); assert subprocess.check_output(args + [str(fixture), '--format', 'json'], text=True) == expected; assert subprocess.check_output(args + ['-', '--format', 'json'], input=fixture.read_text(encoding='utf-8'), text=True) == expected"
