@@ -1,0 +1,27 @@
+LogLens - offline aggregate report
+Physical lines: 11
+Parsed records: 8
+Line kinds:
+  json: 3
+  text: 5
+  blank: 2
+  malformed_json: 1
+  invalid_utf8: 0
+  oversized: 0
+Severity:
+  trace: 0
+  debug: 0
+  info: 2
+  warning: 1
+  error: 3
+  fatal: 1
+  unknown: 1
+Timestamp coverage: 6 known / 2 unknown
+UTC range: 2026-12-24T06:00:00.000000Z to 2026-12-24T06:05:00.000000Z
+Actionable signatures (warning/error/fatal):
+  timeout: 2 (warning=1, error=1, fatal=0)
+  connection_refused: 1 (warning=0, error=1, fatal=0)
+  disk_full: 1 (warning=0, error=0, fatal=1)
+  permission_denied: 1 (warning=0, error=1, fatal=0)
+Maximum physical-line bytes: 65536
+Only aggregate heuristic categories; review the authorized source before fixing a problem.

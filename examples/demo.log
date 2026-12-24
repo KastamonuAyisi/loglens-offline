@@ -1,0 +1,11 @@
+2026-12-24T09:00:00+03:00 INFO starting demo
+{"timestamp":"2026-12-24T06:01:00Z","level":"error","message":"connection refused at demo.invalid"}
+2026-12-24T06:02:00Z [WARN] timeout request=SIMULATED_ID
+{"time":"2026-12-24T06:03:00Z","severity":"ERROR","msg":"timeout token=FAKE_TOKEN"}
+2026-12-24T06:04:00Z ERROR permission denied
+{"ts":"2026-12-24T06:05:00Z","level":"critical","message":"disk full"}
+INFO recovered
+mixed plain line without known level
+{"bad_json":
+ 
+

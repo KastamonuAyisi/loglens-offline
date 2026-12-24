@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "physical_lines": 11,
+  "parsed_records": 8,
+  "line_kinds": {
+    "json": 3,
+    "text": 5,
+    "blank": 2,
+    "malformed_json": 1,
+    "invalid_utf8": 0,
+    "oversized": 0
+  },
+  "severity": {
+    "trace": 0,
+    "debug": 0,
+    "info": 2,
+    "warning": 1,
+    "error": 3,
+    "fatal": 1,
+    "unknown": 1
+  },
+  "timestamp": {
+    "known": 6,
+    "unknown": 2,
+    "first_utc": "2026-12-24T06:00:00.000000Z",
+    "last_utc": "2026-12-24T06:05:00.000000Z"
+  },
+  "actionable_signatures": [
+    {
+      "signature": "timeout",
+      "count": 2,
+      "severity": {
+        "warning": 1,
+        "error": 1,
+        "fatal": 0
+      }
+    },
+    {
+      "signature": "connection_refused",
+      "count": 1,
+      "severity": {
+        "warning": 0,
+        "error": 1,
+        "fatal": 0
+      }
+    },
+    {
+      "signature": "disk_full",
+      "count": 1,
+      "severity": {
+        "warning": 0,
+        "error": 0,
+        "fatal": 1
+      }
+    },
+    {
+      "signature": "permission_denied",
+      "count": 1,
+      "severity": {
+        "warning": 0,
+        "error": 1,
+        "fatal": 0
+      }
+    }
+  ],
+  "max_line_bytes": 65536
+}
