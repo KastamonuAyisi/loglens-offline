@@ -55,6 +55,10 @@ def parse_time(value):
     if not isinstance(value, str) or not TIME_FULL.fullmatch(value):
         return None
     try:
+        # fromisoformat may normalize an out-of-range offset minute (e.g.
+        # +00:99) instead of rejecting it. Validate the explicit HH:MM first.
+        if value[-1] not in "Zz" and (int(value[-5:-3]) > 23 or int(value[-2:]) > 59):
+            return None
         stamp = datetime.fromisoformat(value.replace("z", "Z").replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             return None
