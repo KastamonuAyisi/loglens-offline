@@ -6,7 +6,7 @@ Small offline Python CLI for first-pass diagnosis of **authorized, redacted** ap
 
 ## Quick start
 
-Designed for Python 3.9+ using only the standard library. The release was tested on Python 3.12 on Linux.
+Designed for Python 3.9+ using only the standard library. Automated compatibility checks cover Python 3.9 and 3.12 on Windows and Linux; use a supported Python release for everyday use.
 Run these commands from this directory (Windows: use python or py -3; Linux/macOS: python3).
 
     python3 loglens.py examples/demo.log
@@ -40,7 +40,7 @@ Only use logs you are permitted to access. Prefer redacted copies. Input still p
 
 The tool is a bounded-streaming first pass: fixed output categories, per-record processing bounded by the specified line size. It intentionally does not join stack traces, parse every vendor-specific format, infer incident causation, modify the source, or automate remediations. It cannot establish that a log message is truthful. English keyword taxonomy is not comprehensive. Empty or malformed-only input is valid and reports the relevant counts; exit 0 denotes successful reading, not healthy services. Exit 2 means invalid arguments or read error, 130 interrupted, 1 broken pipe.
 
-Validation: 29 unit and CLI integration tests passed on Python 3.12/Linux. The synthetic demo reports match their bundled expected outputs byte-for-byte. An additional stress test analyzed a 20 MiB oversized line plus 100,000 distinct synthetic records without exposing their identifiers in the report. Windows and older Python versions have not been verified.
+Validation: 32 unit and CLI integration tests passed locally on Python 3.12/Linux. The [CI workflow](.github/workflows/ci.yml) tests Python 3.9.25 and 3.12 on Ubuntu 24.04, and Python 3.9.13 and 3.12 on Windows Server 2022. All four jobs passed in [the verified CI run](https://github.com/KastamonuAyisi/loglens-offline/actions/runs/51612235099), including unit/CLI tests and the synthetic demo reports for text, JSON and stdin. The synthetic demo reports match their bundled expected outputs byte-for-byte. An additional stress test analyzed a 20 MiB oversized line plus 100,000 distinct synthetic records without exposing their identifiers in the report. macOS and Python versions outside the documented test matrix have not been independently verified.
 
 ## License
 
