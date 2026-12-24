@@ -88,6 +88,22 @@ class TestAnalysis(unittest.TestCase):
         a = analyze(b'{"time":"2026-02-30T04:00:00Z","level":"error"}\n{"timestamp":"2026-02-01T04:00:00","level":"info"}\n{"time":123456,"level":"info"}\n')
         self.assertEqual(a["timestamp"], {"known":0,"unknown":3,"first_utc":None,"last_utc":None})
 
+    def test_invalid_timezone_offsets_preserve_severity_not_coverage(self):
+        data = (
+            b"2026-01-03T10:00:00+00:99 INFO invalid offset\n"
+            b'{"timestamp":"2026-01-03T10:00:00-01:60","level":"error","message":"timeout"}\n'
+            b"2026-01-03T10:00:00+24:00 WARN invalid offset\n"
+            b"2026-01-03T10:00:00+02:30 INFO valid offset\n"
+            b'{"timestamp":"2026-01-03T10:00:00-00:59","level":"error","message":"timeout"}\n'
+        )
+        a = analyze(data)
+        self.assertEqual(a["parsed_records"], 5)
+        self.assertEqual(a["severity"]["info"], 2)
+        self.assertEqual(a["severity"]["error"], 2)
+        self.assertEqual(a["severity"]["warning"], 1)
+        self.assertEqual(a["timestamp"], {"known":2,"unknown":3,
+            "first_utc":"2026-01-03T07:30:00.000000Z",
+            "last_utc":"2026-01-03T10:59:00.000000Z"})
     def test_json_malformed_and_arrays(self):
         a = analyze(b'{"x":}\n[1]\n{"level":"info","level":"error"}\n{"x":NaN}\n{}')
         self.assertEqual(a["line_kinds"]["malformed_json"], 4)
@@ -203,6 +219,18 @@ class TestCLI(unittest.TestCase):
                 finally:
                     os.close(writer)
 
+    def test_cli_invalid_offset_not_in_utc_range(self):
+        r = self.cli("-", "--format", "json", input_data=(
+            b"2026-01-03T10:00:00+00:99 INFO invalid offset\n"
+            b'{"timestamp":"2026-01-03T10:00:00-01:60","level":"error","message":"timeout"}\n'
+            b"2026-01-03T10:00:00+02:30 INFO valid offset\n"
+        ))
+        self.assertEqual(r.returncode, 0)
+        report = json.loads(r.stdout)
+        self.assertEqual(report["timestamp"], {"known":1,"unknown":2,
+            "first_utc":"2026-01-03T07:30:00.000000Z",
+            "last_utc":"2026-01-03T07:30:00.000000Z"})
+        self.assertEqual(report["severity"]["error"], 1)
     def test_cli_deterministic(self):
         path = str(HERE / "examples" / "demo.log")
         r1 = self.cli(path, "--format", "json")
