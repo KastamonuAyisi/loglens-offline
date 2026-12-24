@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+import errno
 import json
 import os
 import re
+import stat
 import sys
 from typing import BinaryIO
 
@@ -267,6 +269,19 @@ def bounded_int(value):
     return number
 
 
+def is_closed_output_pipe(exc, stream):
+    if isinstance(exc, BrokenPipeError):
+        return True
+    # Windows CRT can report a closed pipe as EINVAL. Restrict this case
+    # to stdout backed by an actual pipe; unrelated output errors must propagate.
+    if os.name == "nt" and exc.errno == errno.EINVAL:
+        try:
+            return stat.S_ISFIFO(os.fstat(stream.fileno()).st_mode)
+        except (OSError, ValueError):
+            return False
+    return False
+
+
 def main(argv=None):
     parser = SafeParser(prog="loglens", description="Aggregate redacted logs offline. Never echoes raw log lines.")
     parser.add_argument("input", metavar="FILE", help="Local UTF-8 file, or - for standard input")
@@ -294,7 +309,9 @@ def main(argv=None):
         else:
             sys.stdout.write(text_report(report))
         sys.stdout.flush()
-    except BrokenPipeError:
+    except OSError as exc:
+        if not is_closed_output_pipe(exc, sys.stdout):
+            raise
         # Prevent the interpreter from flushing the failed stdout pipe again.
         # The null device is opened only for this output-failure path.
         with open(os.devnull, "wb") as null:
