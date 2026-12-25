@@ -61,6 +61,11 @@ def parse_time(value):
         # +00:99) instead of rejecting it. Validate the explicit HH:MM first.
         if value[-1] not in "Zz" and (int(value[-5:-3]) > 23 or int(value[-2:]) > 59):
             return None
+        # Python 3.9 fromisoformat only accepts 3 or 6 fractional digits.
+        # TIME_FULL already validated the entire timestamp; the final zone
+        # lookahead limits this replacement to the fractional seconds.
+        value = re.sub(r"\.(\d{1,6})(?=[Zz]$|[+-]\d{2}:\d{2}$)",
+                       lambda match: "." + match.group(1).ljust(6, "0"), value)
         stamp = datetime.fromisoformat(value.replace("z", "Z").replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             return None
