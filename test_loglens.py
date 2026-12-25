@@ -249,6 +249,58 @@ class TestCLI(unittest.TestCase):
             "first_utc":"2026-01-03T07:30:00.000000Z",
             "last_utc":"2026-01-03T07:30:00.000000Z"})
         self.assertEqual(report["severity"]["error"], 1)
+    def test_cli_fractional_timestamp_widths(self):
+        # The accepted grammar supports 1–6 digits; 3.9's native parser
+        # previously rejected the non-3/6 lengths.
+        lines = []
+        for fraction in ("1", "12", "123", "1234", "12345", "123456"):
+            for zone in ("Z", "+03:00", "-03:00"):
+                stamp = f"2026-01-02T03:04:05.{fraction}{zone}"
+                lines.extend((
+                    f"{stamp} ERROR timeout",
+                    json.dumps({"timestamp": stamp, "level": "error", "message": "timeout"}),
+                ))
+        data = ("\n".join(lines) + "\n").encode()
+        r = self.cli("-", "--format", "json", input_data=data)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stderr, b"")
+        report = json.loads(r.stdout)
+        self.assertEqual(report["parsed_records"], 36)
+        self.assertEqual(report["line_kinds"]["text"], 18)
+        self.assertEqual(report["line_kinds"]["json"], 18)
+        self.assertEqual(report["severity"]["error"], 36)
+        self.assertEqual(report["timestamp"], {
+            "known": 36, "unknown": 0,
+            "first_utc": "2026-01-02T00:04:05.100000Z",
+            "last_utc": "2026-01-02T06:04:05.123456Z",
+        })
+        self.assertEqual(report["actionable_signatures"][0]["count"], 36)
+        r = self.cli("-", "--format", "text", input_data=data)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stderr, b"")
+        self.assertIn(b"Timestamp coverage: 36 known / 0 unknown", r.stdout)
+        self.assertIn(b"2026-01-02T00:04:05.100000Z to 2026-01-02T06:04:05.123456Z", r.stdout)
+
+    def test_cli_fractional_timestamp_boundaries(self):
+        data = (
+            b"2026-01-02t03:04:05.01z INFO valid lower-case separators\n"
+            b"2026-01-02 03:04:05.0123+00:00 INFO valid space separator\n"
+            b"2026-01-02T03:04:05Z ERROR no fraction\n"
+            b"2026-01-02T03:04:05.1234567Z INFO too many digits\n"
+            b"2026-01-02T03:04:05.Z INFO missing fraction digits\n"
+            b"2026-01-02T03:04:05.1+00:99 INFO invalid offset minutes\n"
+            b"2026-01-02T03:04:05.1 INFO missing time zone\n"
+        )
+        r = self.cli("-", "--format", "json", input_data=data)
+        self.assertEqual(r.returncode, 0)
+        report = json.loads(r.stdout)
+        self.assertEqual(report["parsed_records"], 7)
+        self.assertEqual(report["timestamp"], {
+            "known": 3, "unknown": 4,
+            "first_utc": "2026-01-02T03:04:05.000000Z",
+            "last_utc": "2026-01-02T03:04:05.012300Z",
+        })
+
     def test_cli_deterministic(self):
         path = str(HERE / "examples" / "demo.log")
         r1 = self.cli(path, "--format", "json")
